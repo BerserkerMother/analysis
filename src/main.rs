@@ -152,6 +152,8 @@ impl Bot {
         if ["inbox", "journal", "dreams", "imagination"].iter().any(|d| Path::new(d).join(&name).exists()) {
             name = name.replace(".md", &format!("_{}.md", sh(&["date", "+%H%M%S"])));
         }
+        // title kept verbatim as a heading; the filename is only a slug of it
+        let body = if body == title { body.to_string() } else { format!("# {title}\n\n{body}") };
         let text = if hint.is_empty() { format!("{body}\n") } else { format!("{hint}:\n{body}\n") };
         if let Err(e) = fs::write(format!("inbox/{name}"), text) {
             return self.send(&format!("save failed: {e}"));
@@ -281,15 +283,12 @@ fn find(base: &Path, dirs: &[&str], q: &str) -> Vec<String> {
     hits
 }
 
+/// Any run of non-alphanumerics (spaces, dashes, commas...) becomes one underscore.
 fn slug(title: &str) -> String {
-    let words: Vec<String> = title
-        .to_lowercase()
-        .split_whitespace()
-        .map(|w| w.chars().filter(|c| c.is_alphanumeric()).collect::<String>())
-        .filter(|w| !w.is_empty())
-        .collect();
-    let s: String = words.join("_").chars().take(60).collect();
-    if s.is_empty() { "untitled".into() } else { s }
+    let spaced: String = title.to_lowercase().chars().filter(|c| !matches!(c, '\'' | '’')).map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let s: String = spaced.split_whitespace().collect::<Vec<_>>().join("_").chars().take(60).collect();
+    let s = s.trim_end_matches('_');
+    if s.is_empty() { "untitled".into() } else { s.into() }
 }
 
 fn sh(cmd: &[&str]) -> String {
@@ -419,6 +418,8 @@ mod tests {
         assert_eq!(super::split_title("Note: not a hint\nbody"), ("", "Note: not a hint", "body"));
         assert_eq!(super::slug("The Old Man's House!"), "the_old_mans_house");
         assert_eq!(super::slug("?!"), "untitled");
+        assert_eq!(super::slug("Talk-with-dear-Tara,hope,excitement"), "talk_with_dear_tara_hope_excitement");
+        assert_eq!(super::slug("a.b / c"), "a_b_c");
     }
 
     #[test]
