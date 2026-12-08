@@ -1,0 +1,12 @@
+[Unit]
+Description=Inner work Telegram bot
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/dreambot.env
+WorkingDirectory=%h/notes
+ExecStart=%h/dreambot/target/release/bot
+Restart=always
+
+[Install]
+WantedBy=default.target
