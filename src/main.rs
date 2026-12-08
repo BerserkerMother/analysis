@@ -227,6 +227,12 @@ impl Bot {
     }
 }
 
+/// The only access control: a private chat with you, sent by you. Everything else is dropped silently.
+fn mine(chat: &Value, from: &Value, me: &str) -> bool {
+    let id = |v: &Value| v["id"].as_i64().map(|i| i.to_string());
+    chat["type"] == "private" && id(chat).as_deref() == Some(me) && id(from).as_deref() == Some(me)
+}
+
 fn chunks(text: &str, n: usize) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     if chars.is_empty() {
@@ -360,13 +366,12 @@ fn main() {
                 for u in updates {
                     offset = u["update_id"].as_i64().unwrap_or(offset) + 1;
                     let cq = &u["callback_query"];
-                    if cq["message"]["chat"]["id"].as_i64().map(|i| i.to_string()) == Some(bot.chat.clone()) {
+                    if mine(&cq["message"]["chat"], &cq["from"], &bot.chat) {
                         bot.callback(cq["id"].as_str().unwrap_or_default(), cq["data"].as_str().unwrap_or_default());
                         continue;
                     }
                     let m = &u["message"];
-                    let from_me = m["chat"]["id"].as_i64().map(|i| i.to_string()) == Some(bot.chat.clone());
-                    if let (true, Some(text)) = (from_me, m["text"].as_str()) {
+                    if let (true, Some(text)) = (mine(&m["chat"], &m["from"], &bot.chat), m["text"].as_str()) {
                         bot.handle(text);
                     }
                 }
@@ -436,5 +441,16 @@ mod tests {
     fn usage_line() {
         let v = serde_json::json!({"total_cost_usd": 0.0699, "usage": {"input_tokens": 2, "cache_creation_input_tokens": 16618, "cache_read_input_tokens": 16792, "output_tokens": 4}, "modelUsage": {"claude-sonnet-5": {}}});
         assert_eq!(super::usage(&v), "claude-sonnet-5 · 33k tokens · $0.07");
+    }
+
+    #[test]
+    fn only_me() {
+        use serde_json::json;
+        let me = "42";
+        assert!(super::mine(&json!({"id": 42, "type": "private"}), &json!({"id": 42}), me));
+        assert!(!super::mine(&json!({"id": 7, "type": "private"}), &json!({"id": 7}), me)); // stranger
+        assert!(!super::mine(&json!({"id": 42, "type": "group"}), &json!({"id": 9}), me)); // group with my id
+        assert!(!super::mine(&json!({"id": 42, "type": "private"}), &json!({"id": 9}), me)); // someone else as sender
+        assert!(!super::mine(&json!(null), &json!(null), me)); // missing fields
     }
 }
