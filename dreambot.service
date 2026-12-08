@@ -4,6 +4,7 @@ After=network-online.target
 
 [Service]
 EnvironmentFile=%h/.config/dreambot.env
+Environment=DREAMBOT_RULES=%h/dreambot/rules.md
 WorkingDirectory=%h/notes
 ExecStart=%h/dreambot/target/release/bot
 Restart=always

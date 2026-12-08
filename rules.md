@@ -1,6 +1,6 @@
 # Inner work notes
 
-Only touch inbox/, journal/, dreams/, imagination/, symbols/. Never touch this file.
+Only touch inbox/, journal/, dreams/, imagination/, symbols/. Never touch files outside those folders.
 
 ## Processing inbox/
 

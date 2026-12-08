@@ -27,7 +27,6 @@ git clone <this repo> ~/dreambot && cd ~/dreambot && cargo build --release
 
 # notes repo
 mkdir -p ~/notes/{inbox,journal,dreams,imagination,symbols} && cd ~/notes && git init
-ln -s ~/dreambot/notes-template/CLAUDE.md ~/notes/CLAUDE.md
 
 # bot token from @BotFather; chat id from https://api.telegram.org/bot<TOKEN>/getUpdates after messaging the bot
 printf 'TG_TOKEN=...\nTG_CHAT=...\n' > ~/.config/dreambot.env && chmod 600 ~/.config/dreambot.env
@@ -40,4 +39,4 @@ Paths assume `~/dreambot` and `~/notes`; edit `dreambot.service` otherwise. Only
 
 Open `~/notes` as an Obsidian vault and press `Ctrl+G` for the graph.
 
-`notes-template/CLAUDE.md` is the rulebook Claude follows when filing and answering. Edit it to change how entries are tagged and linked.
+`rules.md` is the rulebook Claude follows when filing and answering; the service passes it via `DREAMBOT_RULES`. Edit it to change how entries are tagged and linked.

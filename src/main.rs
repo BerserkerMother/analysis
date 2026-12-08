@@ -192,7 +192,7 @@ impl Bot {
                     return self.send("inbox is empty");
                 }
                 self.send("filing...");
-                self.send(&claude("Process inbox/ per CLAUDE.md", &FILE_JOB));
+                self.send(&claude("Process inbox/ per the rules", &FILE_JOB));
                 self.send(&format!("{}\n\n/ok /undo /diff", sh(&["git", "status", "--short"])));
             }
             t if t.starts_with("/get") => {
@@ -301,6 +301,9 @@ fn claude(prompt: &str, job: &Job) -> String {
     let mut cmd = Command::new("claude");
     cmd.args(["-p", prompt, "--output-format", "json", "--strict-mcp-config", "--setting-sources", "project"]);
     cmd.args(["--tools", job.tools, "--allowedTools", job.allowed]);
+    if let Ok(rules) = env::var("DREAMBOT_RULES") {
+        cmd.args(["--append-system-prompt-file", &rules]);
+    }
     if let Some(m) = job.model {
         cmd.args(["--model", m]);
     }
