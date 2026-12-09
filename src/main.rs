@@ -102,7 +102,7 @@ impl Bot {
     fn ask(&mut self) {
         let Some(s) = &self.session else { return };
         if s.title.is_none() {
-            return self.send("Title?\n\n/skip /done");
+            return self.send("Title?\n\n/skip /done /cancel");
         }
         let (steps, out) = (s.steps, s.out.clone());
         let step = &steps[s.i];
@@ -117,7 +117,7 @@ impl Bot {
             }
             self.send(&amp);
         }
-        self.send(&format!("{}\n\n/skip /done", step.ask));
+        self.send(&format!("{}\n\n/skip /done /cancel", step.ask));
     }
 
     fn answer(&mut self, text: &str) {
@@ -163,6 +163,10 @@ impl Bot {
     }
 
     fn handle(&mut self, text: &str) {
+        if text == "/cancel" {
+            let msg = if self.session.take().is_some() { "cancelled, nothing saved" } else { "nothing to cancel" };
+            return self.send(msg);
+        }
         if self.session.is_some() && (!text.starts_with('/') || text == "/skip" || text == "/done") {
             return self.answer(text);
         }
@@ -353,6 +357,7 @@ fn main() {
         ("process", "File whatever is in inbox/"),
         ("skip", "Skip current step"),
         ("done", "Finish session and save"),
+        ("cancel", "Abort session, save nothing"),
     ];
     let commands: Vec<_> = commands.iter().map(|(c, d)| json!({"command": c, "description": d})).collect();
     if let Err(e) = bot.call("setMyCommands", json!({"commands": commands})) {
@@ -409,6 +414,8 @@ mod tests {
         assert_eq!(s.title.as_deref(), Some("The red door"));
         assert_eq!(s.i, 2);
         assert!(s.out.contains("## Dream\n\nin a house by the water") && s.out.contains("## Key images\n\n—"));
+        b.handle("/cancel");
+        assert!(b.session.is_none());
     }
 
     #[test]
